@@ -4,6 +4,11 @@ export const OVERDUE_AFTER_HOURS = 24;
 export const HIGH_PRIORITY_AFTER_HOURS = 72;
 export const MEDIUM_PRIORITY_AFTER_HOURS = 24;
 
+export const IMPACT = {
+  HIGH: "high",
+  MEDIUM: "medium",
+};
+
 export const PRIORITY = {
   HIGH: "HIGH",
   MEDIUM: "MEDIUM",
