@@ -7,6 +7,7 @@ import {
   MEDIUM_PRIORITY_AFTER_HOURS,
   PRIORITY,
   PRIORITY_RANK,
+  REPORT_STATUS_ORDER,
   STATUS_LABELS,
   STATUS_RANK,
 } from "./policy.js";
@@ -56,39 +57,34 @@ function toReportRow(request, nowText) {
   };
 }
 
+function countRows(rows) {
+  const counts = {
+    total: rows.length,
+    overdue: 0,
+    byStatus: Object.fromEntries(
+      REPORT_STATUS_ORDER.map((status) => [status, 0]),
+    ),
+  };
+
+  for (const row of rows) {
+    if (Object.hasOwn(counts.byStatus, row.status)) {
+      counts.byStatus[row.status] += 1;
+    }
+    if (row.overdue) {
+      counts.overdue += 1;
+    }
+  }
+
+  return counts;
+}
+
 export function buildMaintenanceReport(requests, nowText) {
   if (!Array.isArray(requests)) {
     throw new TypeError("requests must be an array");
   }
 
   const reportRows = requests.map((request) => toReportRow(request, nowText));
-
-  let totalCount = 0;
-  let open = 0;
-  let inProgress = 0;
-  let blocked = 0;
-  let review = 0;
-  let done = 0;
-  let overdue = 0;
-
-  for (const row of reportRows) {
-    totalCount += 1;
-    if (row.status === "open") {
-      open += 1;
-    } else if (row.status === "in-progress") {
-      inProgress += 1;
-    } else if (row.status === "blocked") {
-      blocked += 1;
-    } else if (row.status === "review") {
-      review += 1;
-    } else if (row.status === "done") {
-      done += 1;
-    }
-
-    if (row.overdue) {
-      overdue += 1;
-    }
-  }
+  const counts = countRows(reportRows);
 
   reportRows.sort((left, right) => {
     if (left.priorityRank !== right.priorityRank) {
@@ -101,13 +97,11 @@ export function buildMaintenanceReport(requests, nowText) {
   });
 
   let reportText = "MAINTENANCE REPORT\n";
-  reportText += `Total: ${totalCount}\n`;
-  reportText += `Open: ${open}\n`;
-  reportText += `In progress: ${inProgress}\n`;
-  reportText += `Blocked: ${blocked}\n`;
-  reportText += `Review: ${review}\n`;
-  reportText += `Done: ${done}\n`;
-  reportText += `Overdue: ${overdue}\n`;
+  reportText += `Total: ${counts.total}\n`;
+  for (const status of REPORT_STATUS_ORDER) {
+    reportText += `${statusLabel(status)}: ${counts.byStatus[status]}\n`;
+  }
+  reportText += `Overdue: ${counts.overdue}\n`;
   reportText += "--\n";
 
   for (const item of reportRows) {

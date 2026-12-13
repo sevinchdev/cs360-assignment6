@@ -29,6 +29,14 @@ export const STATUS_RANK = {
   done: 5,
 };
 
+export const REPORT_STATUS_ORDER = [
+  "open",
+  "in-progress",
+  "blocked",
+  "review",
+  "done",
+];
+
 export const DEFAULT_STATUS_LABEL = "Open";
 
 export const STATUS_LABELS = new Map([
