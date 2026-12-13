@@ -37,12 +37,32 @@ function priorityFor(request, ageHours) {
   return PRIORITY.LOW;
 }
 
+function toReportRow(request, nowText) {
+  const age = hoursSince(request.createdAt, nowText);
+  if (Number.isNaN(age)) {
+    throw new Error(`Invalid date in request ${request.id}`);
+  }
+
+  const priority = priorityFor(request, age);
+
+  return {
+    id: request.id,
+    priority,
+    priorityRank: PRIORITY_RANK[priority],
+    age,
+    status: request.status,
+    title: request.title,
+    overdue: isOverdueFor(request.createdAt, nowText, request.status),
+  };
+}
+
 export function buildMaintenanceReport(requests, nowText) {
   if (!Array.isArray(requests)) {
     throw new TypeError("requests must be an array");
   }
 
-  const reportRows = [];
+  const reportRows = requests.map((request) => toReportRow(request, nowText));
+
   let totalCount = 0;
   let open = 0;
   let inProgress = 0;
@@ -51,39 +71,23 @@ export function buildMaintenanceReport(requests, nowText) {
   let done = 0;
   let overdue = 0;
 
-  for (const item of requests) {
-    const age = hoursSince(item.createdAt, nowText);
-    if (Number.isNaN(age)) {
-      throw new Error(`Invalid date in request ${item.id}`);
-    }
-
+  for (const row of reportRows) {
     totalCount += 1;
-    if (item.status === "open") {
+    if (row.status === "open") {
       open += 1;
-    } else if (item.status === "in-progress") {
+    } else if (row.status === "in-progress") {
       inProgress += 1;
-    } else if (item.status === "blocked") {
+    } else if (row.status === "blocked") {
       blocked += 1;
-    } else if (item.status === "review") {
+    } else if (row.status === "review") {
       review += 1;
-    } else if (item.status === "done") {
+    } else if (row.status === "done") {
       done += 1;
     }
 
-    if (isOverdueFor(item.createdAt, nowText, item.status)) {
+    if (row.overdue) {
       overdue += 1;
     }
-
-    const priority = priorityFor(item, age);
-
-    reportRows.push({
-      id: item.id,
-      priority,
-      priorityRank: PRIORITY_RANK[priority],
-      age,
-      status: item.status,
-      title: item.title,
-    });
   }
 
   reportRows.sort((left, right) => {
