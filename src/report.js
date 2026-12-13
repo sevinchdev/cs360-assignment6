@@ -78,6 +78,20 @@ function countRows(rows) {
   return counts;
 }
 
+function compareByUrgency(left, right) {
+  if (left.priorityRank !== right.priorityRank) {
+    return right.priorityRank - left.priorityRank;
+  }
+  if (left.age !== right.age) {
+    return right.age - left.age;
+  }
+  return STATUS_RANK[left.status] - STATUS_RANK[right.status];
+}
+
+function sortByUrgency(rows) {
+  return [...rows].sort(compareByUrgency);
+}
+
 export function buildMaintenanceReport(requests, nowText) {
   if (!Array.isArray(requests)) {
     throw new TypeError("requests must be an array");
@@ -85,16 +99,7 @@ export function buildMaintenanceReport(requests, nowText) {
 
   const reportRows = requests.map((request) => toReportRow(request, nowText));
   const counts = countRows(reportRows);
-
-  reportRows.sort((left, right) => {
-    if (left.priorityRank !== right.priorityRank) {
-      return right.priorityRank - left.priorityRank;
-    }
-    if (left.age !== right.age) {
-      return right.age - left.age;
-    }
-    return STATUS_RANK[left.status] - STATUS_RANK[right.status];
-  });
+  const sortedRows = sortByUrgency(reportRows);
 
   let reportText = "MAINTENANCE REPORT\n";
   reportText += `Total: ${counts.total}\n`;
@@ -104,7 +109,7 @@ export function buildMaintenanceReport(requests, nowText) {
   reportText += `Overdue: ${counts.overdue}\n`;
   reportText += "--\n";
 
-  for (const item of reportRows) {
+  for (const item of sortedRows) {
     reportText += [
       item.id,
       item.priority,
